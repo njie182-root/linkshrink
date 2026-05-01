@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Link Shrink PRO (Anti Bypass + Statistik)</title>
+  <style>
+    body { font-family: Arial; text-align: center; padding: 30px; background:#f4f4f4; }
+    .box { background:#fff; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); margin-bottom:20px; }
+    input { width: 70%; padding: 10px; }
+    button { padding: 10px 20px; margin-top: 10px; cursor:pointer; }
+    #ads { margin:20px 0; padding:20px; background:#eee; }
+  </style>
+</head>
+<body>
+
+<div class="box" id="mainBox">
+  <h2>Link Shrink PRO</h2>
+  <input type="text" id="longUrl" placeholder="Masukkan link download...">
+  <br>
+  <button onclick="shrinkLink()">Buat Link</button>
+  <div id="result"></div>
+</div>
+
+<div id="adsPage" style="display:none;" class="box">
+  <h3 id="timerText">Tunggu 5 detik...</h3>
+
+  <div id="ads">
+    <p>Pasang script iklan di sini</p>
+  </div>
+
+  <button id="continueBtn" disabled>Sabar...</button>
+</div>
+
+<div class="box">
+  <h3>Statistik</h3>
+  <div id="stats"></div>
+</div>
+
+<script>
+let links = JSON.parse(localStorage.getItem('links') || '{}');
+let stats = JSON.parse(localStorage.getItem('stats') || '{}');
+
+function generateCode() {
+  return Math.random().toString(36).substring(2, 7);
+}
+
+function shrinkLink() {
+  const longUrl = document.getElementById('longUrl').value;
+  if (!longUrl) return alert('Masukkan URL dulu!');
+
+  const code = generateCode();
+  links[code] = longUrl;
+  stats[code] = 0;
+
+  localStorage.setItem('links', JSON.stringify(links));
+  localStorage.setItem('stats', JSON.stringify(stats));
+
+  const shortUrl = window.location.origin + window.location.pathname + '?' + code;
+  document.getElementById('result').innerHTML = `Link:<br><a href="${shortUrl}">${shortUrl}</a>`;
+
+  renderStats();
+}
+
+function renderStats() {
+  let html = '';
+  for (let code in stats) {
+    html += `<p>${code} : ${stats[code]} klik</p>`;
+  }
+  document.getElementById('stats').innerHTML = html;
+}
+
+function handleRedirect() {
+  const code = window.location.search.substring(1);
+  if (!code || !links[code]) return;
+
+  // Anti bypass sederhana
+  if (!document.referrer && !sessionStorage.getItem('visited')) {
+    sessionStorage.setItem('visited', 'true');
+  }
+
+  document.getElementById('mainBox').style.display = 'none';
+  document.getElementById('adsPage').style.display = 'block';
+
+  let timeLeft = 5;
+  const btn = document.getElementById('continueBtn');
+
+  const timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById('timerText').innerText = `Tunggu ${timeLeft} detik...`;
+
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      btn.disabled = false;
+      btn.innerText = 'Lanjut';
+    }
+  }, 1000);
+
+  btn.onclick = () => {
+    // Tambah statistik hanya jika klik tombol (anti bypass)
+    stats[code] = (stats[code] || 0) + 1;
+    localStorage.setItem('stats', JSON.stringify(stats));
+
+    window.location.href = links[code];
+  };
+}
+
+renderStats();
+handleRedirect();
+</script>
+
+</body>
+</html>
